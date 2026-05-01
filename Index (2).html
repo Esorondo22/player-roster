@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Player Roster Dashboard</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f0f17;
+    --bg2: #181824;
+    --bg3: #21212f;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #e8e8f0;
+    --text2: #9191a8;
+    --text3: #5a5a72;
+    --blue: #4f8ef7;
+    --blue-dim: #1e3a6e;
+    --green: #3ecf8e;
+    --green-dim: #0d3d27;
+    --amber: #f5a623;
+    --amber-dim: #3d2a08;
+    --red: #f55b5b;
+    --red-dim: #3d1212;
+    --purple: #a78bfa;
+    --purple-dim: #2d1e5e;
+    --radius: 10px;
+    --radius-sm: 6px;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  body { background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; line-height: 1.5; }
+
+  /* ── Layout ── */
+  .app { max-width: 1400px; margin: 0 auto; padding: 1.5rem 1.5rem 4rem; }
+
+  /* ── Header ── */
+  .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.75rem; flex-wrap: wrap; gap: 1rem; }
+  .header-left h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+  .header-left .sub { font-size: 13px; color: var(--text2); margin-top: 2px; }
+  .header-right { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* ── Connection panel ── */
+  .connect-panel { background: var(--bg2); border: 0.5px solid var(--border2); border-radius: var(--radius); padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; }
+  .connect-panel .row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+  .connect-panel label { display: block; font-size: 11px; font-weight: 500; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 5px; }
+  .connect-panel input { background: var(--bg3); border: 0.5px solid var(--border2); border-radius: var(--radius-sm); color: var(--text); font-size: 13px; padding: 7px 12px; height: 36px; font-family: 'JetBrains Mono', monospace; }
+  .connect-panel input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(79,142,247,0.15); }
+  .url-field { flex: 1; min-width: 260px; width: 100%; }
+  .connect-panel .hint { font-size: 11px; color: var(--text3); margin-top: 10px; line-height: 1.6; }
+  .connect-panel .hint a { color: var(--blue); text-decoration: none; }
+  .status-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--text3); margin-right: 6px; vertical-align: middle; }
+  .status-dot.ok { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .status-dot.err { background: var(--red); }
+  .status-dot.loading { background: var(--amber); animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* ── Buttons ── */
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; border-radius: var(--radius-sm); border: 0.5px solid var(--border2); background: var(--bg3); color: var(--text); font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit; white-space: nowrap; transition: background 0.15s, border-color 0.15s; }
+  .btn:hover { background: var(--bg2); border-color: var(--border2); }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary { background: var(--blue-dim); border-color: var(--blue); color: #a8c8ff; }
+  .btn-primary:hover { background: #1a3a7a; }
+  .btn-success { background: var(--green-dim); border-color: var(--green); color: #8dffc9; }
+  .btn-success:hover { background: #0f4d30; }
+  .btn-danger { background: transparent; border-color: var(--red); color: var(--red); }
+  .btn-danger:hover { background: var(--red-dim); }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+  .btn-icon { padding: 7px 10px; }
+
+  /* ── Stats ── */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .stat { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 0.9rem 1rem; }
+  .stat .lbl { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .stat .val { font-size: 26px; font-weight: 600; color: var(--text); line-height: 1; font-variant-numeric: tabular-nums; }
+  .stat .val.blue { color: var(--blue); }
+  .stat .val.green { color: var(--green); }
+  .stat .val.amber { color: var(--amber); }
+  .stat .val.purple { color: var(--purple); }
+
+  /* ── Filters ── */
+  .filters { display: flex; gap: 8px; margin-bottom: 1rem; flex-wrap: wrap; align-items: center; }
+  .filters input, .filters select {
+    background: var(--bg2); border: 0.5px solid var(--border2); border-radius: var(--radius-sm);
+    color: var(--text); font-size: 13px; padding: 6px 12px; height: 34px; font-family: inherit;
+  }
+  .filters input { min-width: 200px; }
+  .filters input:focus, .filters select:focus { outline: none; border-color: var(--blue); }
+  .filters select option { background: var(--bg2); }
+
+  /* ── Table ── */
+  .table-container { border: 0.5px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 900px; }
+  thead tr { background: var(--bg2); }
+  th { padding: 9px 12px; text-align: left; font-weight: 500; font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 0.5px solid var(--border); white-space: nowrap; cursor: pointer; user-select: none; }
+  th:hover { color: var(--text); }
+  th .sort-icon { display: inline-block; margin-left: 4px; opacity: 0.4; }
+  th.sorted .sort-icon { opacity: 1; color: var(--blue); }
+  td { padding: 9px 12px; border-bottom: 0.5px solid var(--border); color: var(--text); white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .num { color: var(--text2); font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .dash-val { color: var(--text3); }
+
+  /* ── Badges ── */
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+  .badge-baseball { background: var(--blue-dim); color: #7ab4ff; border: 0.5px solid rgba(79,142,247,0.3); }
+  .badge-softball { background: var(--amber-dim); color: #ffc96a; border: 0.5px solid rgba(245,166,35,0.3); }
+  .badge-active { background: var(--green-dim); color: #5dffc0; border: 0.5px solid rgba(62,207,142,0.3); }
+  .badge-inactive { background: rgba(255,255,255,0.04); color: var(--text2); border: 0.5px solid var(--border); }
+
+  /* ── Modal ── */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 1rem; }
+  .modal { background: var(--bg2); border: 0.5px solid var(--border2); border-radius: var(--radius); padding: 1.75rem; width: 680px; max-width: 100%; max-height: 90vh; overflow-y: auto; }
+  .modal h3 { font-size: 17px; font-weight: 600; margin-bottom: 1.5rem; }
+  .form-section { font-size: 11px; font-weight: 500; color: var(--blue); text-transform: uppercase; letter-spacing: 0.08em; margin: 1.25rem 0 0.75rem; border-bottom: 0.5px solid var(--border); padding-bottom: 6px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-field { display: flex; flex-direction: column; gap: 5px; }
+  .form-field.full { grid-column: 1 / -1; }
+  .form-field label { font-size: 11px; color: var(--text2); font-weight: 500; }
+  .form-field input, .form-field select, .form-field textarea {
+    background: var(--bg3); border: 0.5px solid var(--border2); border-radius: var(--radius-sm);
+    color: var(--text); font-size: 13px; padding: 7px 12px; font-family: inherit;
+  }
+  .form-field textarea { resize: vertical; min-height: 70px; }
+  .form-field input:focus, .form-field select:focus, .form-field textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(79,142,247,0.12); }
+  .form-field select option { background: var(--bg2); }
+  .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 1.5rem; padding-top: 1rem; border-top: 0.5px solid var(--border); }
+
+  /* ── Toast ── */
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--bg2); border: 0.5px solid var(--border2); border-radius: var(--radius-sm); padding: 11px 18px; font-size: 13px; z-index: 200; transform: translateY(12px); opacity: 0; transition: transform 0.2s, opacity 0.2s; pointer-events: none; max-width: 320px; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast-ok { border-left: 3px solid var(--green); }
+  .toast-err { border-left: 3px solid var(--red); }
+  .toast-info { border-left: 3px solid var(--blue); }
+
+  /* ── Empty ── */
+  .empty-row td { text-align: center; padding: 3rem; color: var(--text3); }
+
+  /* ── Spinner ── */
+  .spinner { display: inline-block; width: 13px; height: 13px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: spin 0.6s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <h1>Player Roster</h1>
+      <div class="sub">
+        <span class="status-dot" id="dot"></span>
+        <span id="sync-status">Not connected</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <button class="btn" onclick="openModal()">+ Add player</button>
+      <button class="btn btn-success" id="push-btn" onclick="pushData()">
+        <span id="push-icon">↑</span> Push to Sheets
+      </button>
+      <button class="btn btn-primary" id="pull-btn" onclick="pullData()">
+        <span id="pull-icon">↓</span> Pull from Sheets
+      </button>
+    </div>
+  </div>
+
+  <!-- Connection Panel -->
+  <div class="connect-panel">
+    <div style="font-size:11px;font-weight:500;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;">Apps Script connection</div>
+    <div class="row">
+      <div style="flex:1;min-width:260px;">
+        <label>Web App URL</label>
+        <input class="url-field" id="script-url" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <button class="btn btn-primary" onclick="testConnection()">Test connection</button>
+    </div>
+    <div class="hint">
+      <strong style="color:var(--text2);">Setup (5 min):</strong>
+      1. In your Google Sheet → <strong>Extensions → Apps Script</strong> &nbsp;
+      2. Paste the contents of <code>Code.gs</code> into the editor &nbsp;
+      3. Click <strong>Deploy → New deployment → Web app</strong> &nbsp;
+      4. Set "Who has access" to <strong>Anyone</strong> → Deploy &nbsp;
+      5. Copy the web app URL and paste it above.
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats" id="stats"></div>
+
+  <!-- Filters -->
+  <div class="filters">
+    <input id="search" placeholder="Search players…" oninput="renderTable()" />
+    <select id="f-sport" onchange="renderTable()">
+      <option value="">All sports</option>
+      <option>Baseball</option>
+      <option>Softball</option>
+    </select>
+    <select id="f-active" onchange="renderTable()">
+      <option value="">All status</option>
+      <option value="TRUE">Active</option>
+      <option value="FALSE">Inactive</option>
+    </select>
+    <select id="f-team" onchange="renderTable()">
+      <option value="">All teams</option>
+    </select>
+    <span style="margin-left:auto;font-size:12px;color:var(--text3);" id="row-count"></span>
+  </div>
+
+  <!-- Table -->
+  <div class="table-container">
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th onclick="sort('id')">ID <span class="sort-icon" id="si-id"></span></th>
+            <th onclick="sort('name')">Name <span class="sort-icon" id="si-name"></span></th>
+            <th onclick="sort('sport')">Sport <span class="sort-icon" id="si-sport"></span></th>
+            <th onclick="sort('team')">Team <span class="sort-icon" id="si-team"></span></th>
+            <th onclick="sort('age')">Age <span class="sort-icon" id="si-age"></span></th>
+            <th onclick="sort('primary')">Primary <span class="sort-icon" id="si-primary"></span></th>
+            <th onclick="sort('secondary')">Secondary <span class="sort-icon" id="si-secondary"></span></th>
+            <th onclick="sort('bats')">Bats</th>
+            <th onclick="sort('throws')">Throws</th>
+            <th onclick="sort('pop')">Pop <span class="sort-icon" id="si-pop"></span></th>
+            <th onclick="sort('exchange')">Xchg <span class="sort-icon" id="si-exchange"></span></th>
+            <th onclick="sort('arm')">Arm <span class="sort-icon" id="si-arm"></span></th>
+            <th onclick="sort('exit')">Exit <span class="sort-icon" id="si-exit"></span></th>
+            <th onclick="sort('sixty')">60yd <span class="sort-icon" id="si-sixty"></span></th>
+            <th onclick="sort('fb')">FB <span class="sort-icon" id="si-fb"></span></th>
+            <th onclick="sort('hitting')">Hit <span class="sort-icon" id="si-hitting"></span></th>
+            <th onclick="sort('defense')">Def <span class="sort-icon" id="si-defense"></span></th>
+            <th onclick="sort('pitching')">Pitch <span class="sort-icon" id="si-pitching"></span></th>
+            <th onclick="sort('active')">Status <span class="sort-icon" id="si-active"></span></th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- Add/Edit Modal -->
+<div id="modal" style="display:none">
+  <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <h3 id="modal-title">Add player</h3>
+
+      <div class="form-section">Identity</div>
+      <div class="form-grid">
+        <div class="form-field"><label>Name *</label><input id="f-name" /></div>
+        <div class="form-field"><label>Sport *</label>
+          <select id="f-sport2"><option>Baseball</option><option>Softball</option></select>
+        </div>
+        <div class="form-field"><label>Team</label><input id="f-team" /></div>
+        <div class="form-field"><label>Code</label><input id="f-code" /></div>
+        <div class="form-field"><label>Age</label><input id="f-age" type="number" /></div>
+        <div class="form-field"><label>Status</label>
+          <select id="f-active2"><option value="TRUE">Active</option><option value="FALSE">Inactive</option></select>
+        </div>
+      </div>
+
+      <div class="form-section">Positions & handedness</div>
+      <div class="form-grid">
+        <div class="form-field"><label>Primary position</label><input id="f-primary" /></div>
+        <div class="form-field"><label>Secondary position</label><input id="f-secondary" /></div>
+        <div class="form-field"><label>Bats (R / L / S)</label><input id="f-bats" /></div>
+        <div class="form-field"><label>Throws (R / L)</label><input id="f-throws" /></div>
+        <div class="form-field"><label>Hand</label><input id="f-hand" /></div>
+      </div>
+
+      <div class="form-section">Catching metrics</div>
+      <div class="form-grid">
+        <div class="form-field"><label>Pop time (sec)</label><input id="f-pop" type="number" step="0.01" /></div>
+        <div class="form-field"><label>Exchange (sec)</label><input id="f-exchange" type="number" step="0.01" /></div>
+      </div>
+
+      <div class="form-section">Throwing & speed</div>
+      <div class="form-grid">
+        <div class="form-field"><label>Arm velocity (MPH)</label><input id="f-arm" type="number" /></div>
+        <div class="form-field"><label>Exit velocity (MPH)</label><input id="f-exit" type="number" /></div>
+        <div class="form-field"><label>60-yard dash (sec)</label><input id="f-sixty" type="number" step="0.01" /></div>
+      </div>
+
+      <div class="form-section">Pitching</div>
+      <div class="form-grid">
+        <div class="form-field"><label>Fastball (MPH)</label><input id="f-fb" type="number" /></div>
+        <div class="form-field"><label>Changeup (MPH)</label><input id="f-change" type="number" /></div>
+        <div class="form-field"><label>Curveball (MPH)</label><input id="f-curve" type="number" /></div>
+        <div class="form-field"><label>Strike %</label><input id="f-strike" type="number" step="0.1" /></div>
+        <div class="form-field"><label>Command (1–10)</label><input id="f-command" type="number" min="1" max="10" /></div>
+      </div>
+
+      <div class="form-section">Scouting grades (1–10)</div>
+      <div class="form-grid">
+        <div class="form-field"><label>Hitting</label><input id="f-hitting" type="number" min="1" max="10" /></div>
+        <div class="form-field"><label>Defense</label><input id="f-defense" type="number" min="1" max="10" /></div>
+        <div class="form-field"><label>Pitching</label><input id="f-pitching" type="number" min="1" max="10" /></div>
+        <div class="form-field"><label>Catching</label><input id="f-catching" type="number" min="1" max="10" /></div>
+        <div class="form-field"><label>Athletic</label><input id="f-athletic" type="number" min="1" max="10" /></div>
+      </div>
+
+      <div class="form-section">Notes & goals</div>
+      <div class="form-grid">
+        <div class="form-field full"><label>Goals</label><input id="f-goals" /></div>
+        <div class="form-field full"><label>Notes</label><textarea id="f-note"></textarea></div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="savePlayer()">Save player</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const FIELDS = ['id','name','sport','team','code','age','primary','secondary','bats','throws','active','pop','exchange','arm','hand','exit','sixty','fb','change','curve','strike','command','hitting','defense','pitching','catching','athletic','note','goals'];
+const NUM_FIELDS = ['age','arm','exit','fb','change','curve','command','hitting','defense','pitching','catching','athletic'];
+const FLOAT_FIELDS = ['pop','exchange','sixty','strike'];
+const FORM_MAP = { sport:'f-sport2', active:'f-active2' };
+
+let players = [
+  {id:1,name:'Landon Cruz',sport:'Baseball',team:'14U Gold',code:'ACA-14U-GOLD',age:14,primary:'C',secondary:'3B / P',bats:'R',throws:'R',active:'TRUE',pop:1.98,exchange:0.61,arm:74,hand:'',exit:'',sixty:'',fb:'',change:'',curve:'',strike:'',command:'',hitting:'',defense:'',pitching:'',catching:'',athletic:'',note:'',goals:''},
+  {id:2,name:'Jaxon Smith',sport:'Baseball',team:'12U Black',code:'ACA-12U-BLACK',age:12,primary:'C',secondary:'P / 3B',bats:'R',throws:'R',active:'TRUE',pop:2.18,exchange:0.68,arm:67,hand:'',exit:'',sixty:'',fb:'',change:'',curve:'',strike:'',command:'',hitting:'',defense:'',pitching:'',catching:'',athletic:'',note:'',goals:''},
+  {id:3,name:'Avery Johnson',sport:'Softball',team:'14U Gold',code:'ACA-14U-GOLD',age:14,primary:'SS',secondary:'C / OF',bats:'R',throws:'R',active:'TRUE',pop:2.03,exchange:0.64,arm:61,hand:'',exit:'',sixty:'',fb:'',change:'',curve:'',strike:'',command:'',hitting:'',defense:'',pitching:'',catching:'',athletic:'',note:'',goals:''},
+  {id:4,name:'Camila Reyes',sport:'Softball',team:'HS Prospects',code:'ACA-HS-PROSP',age:16,primary:'P',secondary:'1B',bats:'R',throws:'R',active:'TRUE',pop:2.3,exchange:0.72,arm:64,hand:'',exit:'',sixty:'',fb:'',change:'',curve:'',strike:'',command:'',hitting:'',defense:'',pitching:'',catching:'',athletic:'',note:'',goals:''},
+];
+let nextId = 5;
+let sortKey = 'id', sortDir = 1;
+let editingId = null;
+
+// ── Stats ──────────────────────────────────────────────────
+function renderStats() {
+  const active = players.filter(p=>p.active==='TRUE').length;
+  const baseball = players.filter(p=>p.sport==='Baseball').length;
+  const softball = players.filter(p=>p.sport==='Softball').length;
+  const pops = players.filter(p=>p.pop!=='').map(p=>parseFloat(p.pop));
+  const arms = players.filter(p=>p.arm!=='').map(p=>parseFloat(p.arm));
+  const avgPop = pops.length ? (pops.reduce((a,b)=>a+b,0)/pops.length).toFixed(2) : '—';
+  const avgArm = arms.length ? Math.round(arms.reduce((a,b)=>a+b,0)/arms.length) : '—';
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><div class="lbl">Total</div><div class="val">${players.length}</div></div>
+    <div class="stat"><div class="lbl">Active</div><div class="val green">${active}</div></div>
+    <div class="stat"><div class="lbl">Baseball</div><div class="val blue">${baseball}</div></div>
+    <div class="stat"><div class="lbl">Softball</div><div class="val amber">${softball}</div></div>
+    <div class="stat"><div class="lbl">Avg pop time</div><div class="val purple">${avgPop}</div></div>
+    <div class="stat"><div class="lbl">Avg arm MPH</div><div class="val">${avgArm}</div></div>
+  `;
+}
+
+// ── Team filter ────────────────────────────────────────────
+function renderTeamFilter() {
+  const sel = document.getElementById('f-team');
+  const cur = sel.value;
+  const teams = [...new Set(players.map(p=>p.team).filter(Boolean))].sort();
+  sel.innerHTML = '<option value="">All teams</option>' + teams.map(t=>`<option${t===cur?' selected':''}>${t}</option>`).join('');
+}
+
+// ── Table ──────────────────────────────────────────────────
+function getFiltered() {
+  const q = (document.getElementById('search').value||'').toLowerCase();
+  const sp = document.getElementById('f-sport').value;
+  const ac = document.getElementById('f-active').value;
+  const tm = document.getElementById('f-team').value;
+  return players.filter(p=>{
+    if (q && !Object.values(p).join(' ').toLowerCase().includes(q)) return false;
+    if (sp && p.sport !== sp) return false;
+    if (ac && p.active !== ac) return false;
+    if (tm && p.team !== tm) return false;
+    return true;
+  }).sort((a,b)=>{
+    const av=a[sortKey]??'', bv=b[sortKey]??'';
+    if (!isNaN(parseFloat(av))&&!isNaN(parseFloat(bv))) return (parseFloat(av)-parseFloat(bv))*sortDir;
+    return String(av).localeCompare(String(bv))*sortDir;
+  });
+}
+
+function sort(key) {
+  document.querySelectorAll('th.sorted').forEach(th=>th.classList.remove('sorted'));
+  if (sortKey===key) sortDir*=-1; else { sortKey=key; sortDir=1; }
+  const el = document.getElementById('si-'+key);
+  if (el) { el.closest('th').classList.add('sorted'); el.textContent=sortDir===1?' ↑':' ↓'; }
+  renderTable();
+}
+
+function cell(v) {
+  if (v===''||v===undefined||v===null) return '<span class="dash-val">—</span>';
+  return v;
+}
+
+function renderTable() {
+  const rows = getFiltered();
+  document.getElementById('row-count').textContent = rows.length + ' of ' + players.length + ' players';
+  const tbody = document.getElementById('tbody');
+  if (!rows.length) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="20">No players match your filters</td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map(p=>`
+    <tr>
+      <td class="num">${p.id}</td>
+      <td>${p.name}</td>
+      <td><span class="badge badge-${(p.sport||'').toLowerCase()}">${p.sport||'—'}</span></td>
+      <td>${cell(p.team)}</td>
+      <td class="num">${cell(p.age)}</td>
+      <td>${cell(p.primary)}</td>
+      <td>${cell(p.secondary)}</td>
+      <td class="num">${cell(p.bats)}</td>
+      <td class="num">${cell(p.throws)}</td>
+      <td class="num">${cell(p.pop)}</td>
+      <td class="num">${cell(p.exchange)}</td>
+      <td class="num">${cell(p.arm)}</td>
+      <td class="num">${cell(p.exit)}</td>
+      <td class="num">${cell(p.sixty)}</td>
+      <td class="num">${cell(p.fb)}</td>
+      <td class="num">${cell(p.hitting)}</td>
+      <td class="num">${cell(p.defense)}</td>
+      <td class="num">${cell(p.pitching)}</td>
+      <td><span class="badge badge-${p.active==='TRUE'?'active':'inactive'}">${p.active==='TRUE'?'Active':'Inactive'}</span></td>
+      <td style="display:flex;gap:6px;">
+        <button class="btn btn-sm" onclick="openModal(${p.id})">Edit</button>
+        <button class="btn btn-sm btn-danger" onclick="deletePlayer(${p.id})">Del</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function render() { renderStats(); renderTeamFilter(); renderTable(); }
+
+// ── Modal ──────────────────────────────────────────────────
+function openModal(id) {
+  editingId = id || null;
+  document.getElementById('modal-title').textContent = id ? 'Edit player' : 'Add player';
+  const p = id ? (players.find(x=>x.id===id)||{}) : {};
+  FIELDS.forEach(f => {
+    const elId = FORM_MAP[f] || ('f-'+f);
+    const el = document.getElementById(elId);
+    if (el) el.value = (p[f]!==undefined&&p[f]!==null) ? p[f] : '';
+  });
+  document.getElementById('modal').style.display='block';
+}
+function closeModal() { document.getElementById('modal').style.display='none'; }
+
+function savePlayer() {
+  const name = (document.getElementById('f-name').value||'').trim();
+  if (!name) { showToast('Name is required','err'); return; }
+  const p = {};
+  FIELDS.forEach(f => {
+    const elId = FORM_MAP[f]||('f-'+f);
+    const el = document.getElementById(elId);
+    if (!el) return;
+    const v = el.value.trim();
+    if (NUM_FIELDS.includes(f)) p[f] = v ? parseInt(v) : '';
+    else if (FLOAT_FIELDS.includes(f)) p[f] = v ? parseFloat(v) : '';
+    else p[f] = v;
+  });
+  if (editingId) {
+    p.id = editingId;
+    players[players.findIndex(x=>x.id===editingId)] = p;
+    showToast('Player updated','ok');
+  } else {
+    p.id = nextId++;
+    players.push(p);
+    showToast('Player added — push to save to Sheets','info');
+  }
+  closeModal(); render();
+}
+
+function deletePlayer(id) {
+  if (!confirm('Delete this player?')) return;
+  players = players.filter(p=>p.id!==id);
+  showToast('Player deleted — push to sync','info');
+  render();
+}
+
+// ── Toast ──────────────────────────────────────────────────
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast toast-${type||'info'} show`;
+  setTimeout(()=>t.className='toast',3200);
+}
+
+// ── Sync status helpers ────────────────────────────────────
+function setStatus(state, msg) {
+  const dot = document.getElementById('dot');
+  dot.className = 'status-dot' + (state?' '+state:'');
+  document.getElementById('sync-status').textContent = msg;
+}
+
+function setLoading(btnId, iconId, loading, icon) {
+  document.getElementById(btnId).disabled = loading;
+  document.getElementById(iconId).innerHTML = loading ? '<span class="spinner"></span>' : icon;
+}
+
+function getUrl() {
+  return (document.getElementById('script-url').value||'').trim();
+}
+
+// ── Test connection ────────────────────────────────────────
+async function testConnection() {
+  const url = getUrl();
+  if (!url) { showToast('Paste your Apps Script URL first','err'); return; }
+  setStatus('loading','Testing…');
+  try {
+    const r = await fetch(url);
+    const d = await r.json();
+    if (d.ok !== undefined) {
+      setStatus('ok','Connected — ready to push and pull');
+      showToast('Connection successful!','ok');
+      if (d.players) {
+        players = parseRows(d.players);
+        nextId = Math.max(...players.map(p=>+p.id||0),0)+1;
+        render();
+      }
+    } else throw new Error(d.error||'Unknown error');
+  } catch(e) {
+    setStatus('err','Connection failed');
+    showToast('Error: '+e.message,'err');
+  }
+}
+
+// ── Pull ──────────────────────────────────────────────────
+async function pullData() {
+  const url = getUrl();
+  if (!url) { showToast('Configure your Apps Script URL first','err'); return; }
+  setLoading('pull-btn','pull-icon',true,'↓');
+  setStatus('loading','Pulling…');
+  try {
+    const r = await fetch(url+'?t='+Date.now());
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error);
+    players = parseRows(d.players);
+    nextId = Math.max(...players.map(p=>+p.id||0),0)+1;
+    setStatus('ok',`Pulled ${players.length} players · ${new Date().toLocaleTimeString()}`);
+    showToast(`Loaded ${players.length} players from Sheets`,'ok');
+    render();
+  } catch(e) {
+    setStatus('err','Pull failed');
+    showToast('Pull failed: '+e.message,'err');
+  } finally {
+    setLoading('pull-btn','pull-icon',false,'↓');
+  }
+}
+
+function parseRows(rows) {
+  return (rows||[]).map(p=>{
+    const out = Object.assign({},p);
+    NUM_FIELDS.forEach(f=>{ if(out[f]!=='') out[f]=parseInt(out[f])||''; });
+    FLOAT_FIELDS.forEach(f=>{ if(out[f]!=='') out[f]=parseFloat(out[f])||''; });
+    out.id = parseInt(out.id)||0;
+    return out;
+  });
+}
+
+// ── Push ──────────────────────────────────────────────────
+async function pushData() {
+  const url = getUrl();
+  if (!url) { showToast('Configure your Apps Script URL first','err'); return; }
+  setLoading('push-btn','push-icon',true,'↑');
+  setStatus('loading','Pushing…');
+  try {
+    const r = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ players })
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error);
+    setStatus('ok',`Pushed ${d.written} players · ${new Date().toLocaleTimeString()}`);
+    showToast(`Pushed ${d.written} players to Sheets`,'ok');
+  } catch(e) {
+    setStatus('err','Push failed');
+    showToast('Push failed: '+e.message,'err');
+  } finally {
+    setLoading('push-btn','push-icon',false,'↑');
+  }
+}
+
+render();
+</script>
+</body>
+</html>
