@@ -513,13 +513,30 @@ function getUrl() {
   return (document.getElementById('script-url').value||'').trim();
 }
 
+// ── Apps Script fetch (handles redirect + CORS) ────────────
+async function gsFetch(url, options) {
+  // Apps Script redirects /exec → /exec?... and strips CORS headers on redirect.
+  // Using a free CORS proxy for GET, and text/plain content-type trick for POST
+  // (avoids preflight — Apps Script doesn't handle OPTIONS).
+  if (!options || options.method !== 'POST') {
+    const proxy = 'https://corsproxy.io/?' + encodeURIComponent(url + (url.includes('?')?'&':'?') + 't=' + Date.now());
+    return fetch(proxy);
+  } else {
+    // POST: send as text/plain to skip preflight (Apps Script reads postData.contents regardless)
+    return fetch(url, {
+      method: 'POST',
+      body: options.body
+    });
+  }
+}
+
 // ── Test connection ────────────────────────────────────────
 async function testConnection() {
   const url = getUrl();
   if (!url) { showToast('Paste your Apps Script URL first','err'); return; }
   setStatus('loading','Testing…');
   try {
-    const r = await fetch(url);
+    const r = await gsFetch(url);
     const d = await r.json();
     if (d.ok !== undefined) {
       setStatus('ok','Connected — ready to push and pull');
@@ -531,7 +548,7 @@ async function testConnection() {
       }
     } else throw new Error(d.error||'Unknown error');
   } catch(e) {
-    setStatus('err','Connection failed');
+    setStatus('err','Connection failed: '+e.message);
     showToast('Error: '+e.message,'err');
   }
 }
@@ -543,7 +560,7 @@ async function pullData() {
   setLoading('pull-btn','pull-icon',true,'↓');
   setStatus('loading','Pulling…');
   try {
-    const r = await fetch(url+'?t='+Date.now());
+    const r = await gsFetch(url);
     const d = await r.json();
     if (!d.ok) throw new Error(d.error);
     players = parseRows(d.players);
@@ -576,9 +593,8 @@ async function pushData() {
   setLoading('push-btn','push-icon',true,'↑');
   setStatus('loading','Pushing…');
   try {
-    const r = await fetch(url, {
+    const r = await gsFetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ players })
     });
     const d = await r.json();
